@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garanti MT Design Sprint – Jüri Puanlama</title>
+<style>
+:root{--bg:#f6f7f5;--card:#fff;--ink:#1d2b24;--mut:#64736b;--line:#dfe5e1;--accent:#0b7a4b;--accent-soft:#e3f3ea;--warn:#b45309}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px;position:sticky;top:0;z-index:5}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;max-width:1100px;margin:0 auto}
+h1{font-size:18px;margin:0}
+.sub{color:var(--mut);font-size:13px}
+.who{display:flex;gap:8px;align-items:center}
+select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.tabs{display:flex;gap:6px;overflow-x:auto;max-width:1100px;margin:12px auto 0;padding-bottom:4px}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 12px;cursor:pointer;text-align:left;font:inherit;color:var(--ink)}
+.tab small{display:block;color:var(--mut);font-size:11px}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tab.on small{color:#d4efe0}
+.tab .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px;background:var(--line)}
+.tab .dot.part{background:#f0b44c}.tab .dot.full{background:#2fb36b}
+.tab.res{border-style:dashed}
+main{max-width:1100px;margin:18px auto;padding:0 20px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.card h2{margin:0 0 4px;font-size:17px}
+.meta{color:var(--mut);font-size:13px;margin-bottom:10px}
+.lbl{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:12px 0 2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--accent-soft);color:#0a5c39;border-radius:999px;padding:2px 10px;font-size:13px}
+.crit{display:grid;grid-template-columns:1fr 110px;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.crit:first-of-type{border-top:0}
+.crit b{display:block}
+.crit ul{margin:4px 0 0;padding-left:18px;color:var(--mut);font-size:13px}
+.inp{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.inp input{width:62px;font:inherit;font-size:18px;padding:7px 8px;border:1px solid #b9c5be;border-radius:8px;text-align:center}
+.inp input:disabled{background:#f0f2f1}
+.inp span{color:var(--mut)}
+.bad{border-color:#d33!important}
+.tot{display:flex;justify-content:space-between;align-items:center;border-top:2px solid var(--ink);padding-top:12px;margin-top:4px;font-size:18px;font-weight:600}
+textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;min-height:64px;resize:vertical}
+.status{font-size:13px;color:var(--mut);min-height:18px}
+.status.err{color:#c0392b}
+.note{background:#fff7e6;border:1px solid #f3dca8;border-radius:10px;padding:10px 12px;color:var(--warn);font-size:13px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--mut);font-weight:600;background:#fafbfa}
+td.avg{font-weight:700;background:var(--accent-soft)}
+td.rk{font-weight:700}
+.tw{overflow-x:auto}
+.empty{color:#9aa7a0}
+@media(max-width:560px){.crit{grid-template-columns:1fr}.inp{justify-content:flex-start}}
+
+.stepper{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.stepper button{width:40px;height:40px;border-radius:10px;border:1px solid #b9c5be;background:#fff;font-size:22px;line-height:1;cursor:pointer}
+.stepper button:disabled{opacity:.4}
+.stepper input{width:64px;height:40px;font:inherit;font-size:18px;text-align:center;border:1px solid #b9c5be;border-radius:10px}
+.stepper input.bad{border-color:#d33}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 20px;z-index:6}
+.bar>div{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.bar .t{font-size:18px;font-weight:700}
+.bar .sub{flex:1}
+.btn{font:inherit;background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.demo{background:#fff7e6;border-bottom:1px solid #f3dca8;color:var(--warn);font-size:13px;text-align:center;padding:6px}
+.live{background:var(--accent-soft);color:#0a5c39;font-size:12px;text-align:center;padding:3px}
+.hid{color:#9aa7a0;font-style:italic}
+.miss{color:#b45309;font-size:13px}
+main{padding-bottom:90px}
+.pin{max-width:320px;margin:60px auto}
+.pin input{width:100%;font:inherit;font-size:18px;padding:10px;border:1px solid #b9c5be;border-radius:10px;margin:10px 0}
+</style>
+</head>
+<body>
+<div id="banner"></div>
+<header>
+  <div class="top">
+    <div><h1>Garanti MT Design Sprint – Jüri Puanlama</h1><div class="sub">Her grup 100 puan üzerinden değerlendirilir</div></div>
+    <div class="who"><label for="juror" class="sub">Jüri:</label><select id="juror"></select></div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+</header>
+<main id="main"></main>
+<div class="bar" id="bar" style="display:none"><div><span class="t" id="bartot"></span><span id="barstat" class="sub"></span><button class="btn" id="barnext">Sonraki grup →</button></div></div>
+<script type="module">
+/* ============ AYAR: Firebase bilgisini buraya yapıştırın ============ */
+const CONFIG={
+  firebase:{ apiKey:"AIzaSyBj0OJZv-H-MEypfxilvzB0qtam1aHq2rg", authDomain:"design-sprint-juri.firebaseapp.com", projectId:"design-sprint-juri", appId:"1:379854582220:web:39f12323a896445750ed69" },
+  pin:"",   // örn. "4821": jüriler bu etkinlik kodunu girmeden puan veremez (boş = kapalı)
+  adminPin:"1400"   // KONSOLİDASYON KODU: bu kod girilene kadar sonuçlar kapalı. Etkinlikten önce DEĞİŞTİRİN (boş = kilit yok)
+};
+/* =================================================================== */
+const JURORS=[
+  {id:'sinan',name:'Sinan Yorgancıgil'},
+  {id:'ece',name:'Ece Süeren Ok'},
+  {id:'emine',name:'Emine Alpşar'},
+  {id:'berfin',name:'Berfin Su Çınar'}
+];
+const CRIT=[
+  {id:'c1',name:'Problem Tanımı & Kullanıcı İçgörüsü',max:20,pts:['Kullanıcı içgörüsü derinliği','Problemin netliği ve odağı','Gerçek kullanıcı verisine dayanma']},
+  {id:'c2',name:'Problem Çerçeveleme (HMW)',max:10,pts:['Problemin doğru tanımlanması','Çözüm alanı açan soru kurgusu']},
+  {id:'c3',name:'Fikir Üretimi (Ideation)',max:15,pts:['Fikir çeşitliliği','Yaratıcılık seviyesi','Doğru fikir seçimi']},
+  {id:'c4',name:'Prototipleme & Test',max:20,pts:['Prototipin öğrenme odaklı olması','Test yapılmış olması','Testten öğrenme çıkarılması']},
+  {id:'c5',name:'Değer & İş Etkisi',max:20,pts:['Kullanıcıya değer','İşe katkı (gelir, maliyet, verimlilik)','Uygulanabilirlik']},
+  {id:'c6',name:'Hikâye Anlatımı (Storytelling)',max:10,pts:['Akış netliği','Mesajın gücü','İkna edicilik']},
+  {id:'c7',name:'Takım Dinamiği & Katılım',max:5,pts:['Ekip katkısı','Rol dağılımı','Sahiplenme']}
+];
+const GROUPS=[
+ {id:'s1',tab:'Grup 1',sess:'Sinan',ch:'İlk 90 Gün',ps:'Bize yeni katılan müşterinin ilk 90 gününde “doğru bankadayım” hissini nasıl güçlendirebiliriz?',pp:['Berkay Yavuz','Cahit Büyükkurt','Dilek Gökcan','Ece Erden','Fatih Gültekin']},
+ {id:'s2',tab:'Grup 2',sess:'Sinan',ch:'Cevapsız Kalan Çağrı',ps:'Bize ulaşmak isteyen müşterinin, beklemeden ya da yanıtsız kalmadan ihtiyacına kavuşmasını nasıl sağlayabiliriz?',pp:['Ahmet Eren','Emin','Faruk','Göksu','Nihal']},
+ {id:'s3',tab:'Grup 3',sess:'Sinan',ch:'UGİ ile İnsan Arasında',ps:'Dijital asistanla konuşan müşterinin anlaşıldığını hissetmesini ve gerektiğinde insana kesintisiz geçişi nasıl sağlayabiliriz?',pp:['Melisa Kocasinan','Tolga Soyak','İzzet Efe Kemaloğlu','Ebrar Murathan','Selin Ünsal','Onat Dinçtürk']},
+ {id:'s4',tab:'Grup 4',sess:'Sinan',ch:'Dolandırıcılıktan Sonraki İlk Saat',ps:'Dolandırıcılık yaşayan müşterimizin ilk andan itibaren yalnız kalmamasını ve bize güveninin korunmasını nasıl sağlayabiliriz?',pp:['Eren Yılmaz','Saltuk Taşdemir','Şamil Özcan','Konuralp Erdoğmuş','Erva İnal']},
+ {id:'e1',tab:'Grup 1',sess:'Ece',ch:'Müşteriler, bankaya ilettikleri talep veya sorunların çözüm sürecinde hangi aşamada olduğunu ve sürecin nasıl ilerlediğini takip etmekte zorlanıyor.',ps:'Müşteriler, bankaya ilettikleri talep veya sorunların çözüm sürecinde hangi aşamada olduklarını, ne kadar bekleyeceklerini ve kendilerinden bir aksiyon beklenip beklenmediğini net şekilde göremedikleri için belirsizlik yaşıyor ve bilgi almak amacıyla bankayla tekrar iletişime geçme ihtiyacı duyuyor.',pp:['Bedirhan Tekeli','Emirhan Özdemir','Ömer Caner Parlak','Zeynep Sare Varlık','Utkuberk Aydın']},
+ {id:'e2',tab:'Grup 2',sess:'Ece',ch:'Bankada çok fazla veri bulunuyor ve ihtiyaç duyulan doğru veriye ulaşmak zaman alıyor. Verinin hangi tabloda olduğu, sütunların ne anlama geldiği ve tablodan hangi ekibin sorumlu olduğu kolayca anlaşılamıyor.',ps:'Çalışanlar, analiz ve kararları hızlandırmak için doğru veriye bağımsızca erişmeye ihtiyaç duyuyor. Çünkü yetersiz dokümantasyon ve ortak tanım eksikliği, çalışanları kişilere bağımlı kılıp manuel kontrollerle ciddi zaman kaybına uğratıyor.',pp:['Cansu','Enes','Beste','Can']},
+ {id:'e3',tab:'Grup 3',sess:'Ece',ch:'Tüzel müşteriler için: finansal karar yalnızlığı üzerine, işletme yöneticileri pratik finans kararları verirken seçenekler arasında kaybolup karar vermekte zorlanıyorlar. Challenge: tüzel müşterilerin finans kararı verirken zorlanması, zaman kaybetmesi.',ps:'KOBİ yöneticileri, işletmeleri için doğru finansal kararı güvenle verebilmek istiyor; seçenekleri karşılaştırmak, gelecekteki etkileri ve riskleri öngörmek, kendilerine uygun öneriyi belirlemek ve sunulan bilgilerin güvenilirliğinden emin olmakta zorlanıyor.',pp:['Alperen','Atilla','Canberk','Defne','Nazlı']},
+ {id:'e4',tab:'Grup 4',sess:'Ece',ch:'Kişisel bilgilerin güncellenmesi işlemleri için şubeye gitmek zorunda kalmak',ps:'Mobil bankacılık hizmetlerinin yetersiz kaldığı durumlarda müşteri beklentileri karşılanmıyor ve müşteriler istemeseler de şubeye gitmek zorunda kalıyor',pp:['Ata Tanıt','Durmuş Sarıbuğa','Mecit Ceyhan','Selin Uğurlu']},
+ {id:'e5',tab:'Grup 5',sess:'Ece',ch:'Yeni çalışanların ihtiyaç duydukları sistem yetkilerini nereden ve nasıl talep edeceklerini bilememesi nedeniyle işe başlangıç süreçlerinde zaman kaybetmeleri.',ps:'İşe yeni başlayan veya ekip değiştiren çalışanlar, gerekli sistem yetkilerine zamanında erişemedikleri için işe adaptasyon ve performans süreçlerinde gecikme yaşıyor. Bu durum hem motivasyonlarını hem de yeni ekipleri üzerindeki ilk izlenimlerini olumsuz etkiliyor.',pp:['Kevser','Giray','Duru','Samet']},
+ {id:'t1',tab:'Tech Team 1',sess:'Ece',ch:'Dijitalleşme sonucunda dijital okuryazarlığı düşük olan müşterilerin dışlanma hissetmesi',ps:'Mobil bankacılığa güveni düşük 50 yaş üstü kullanıcılar, dijital bankacılık işlemlerinde karmaşık menüler ve yönlendirme eksikliği duymaktadır. Bu sebeple bağımsız şekilde işlemlerini gerçekleştiremezler. Basit, anlaşılır, doğrulanabilir dijital bankacılık deneyimi ihtiyacı vardır.',pp:['Petek Şener','Özge Seydanoğlu','Furkan Öztürk']},
+ {id:'t2',tab:'Tech Team 2',sess:'Ece',ch:'Müşteri deneyim yolculuğunda temas noktalarının işleyişi verimsiz yönetiliyor',ps:'Bankacılık işlemlerini dijital kanallardan hızlıca halletmek isteyen çalışan müşteriler, bir sorun yaşadıklarında farklı kanallara yönlendirilmek ve aynı problemi tekrar tekrar anlatmak zorunda kalıyor. Bu durum hem zaman kaybına hem de bankaya duyulan güvenin azalmasına neden olurken, bankanın operasyonel yükünü de artırıyor. Asıl ihtiyaç, müşterinin yaşadığı sorunun tercih ettiği kanalda, ekstra çaba harcamadan ve banka tarafından sahiplenilerek çözülmesi.',pp:['Ayça Candan Ataç','Şahin Avcu','Uğur Öner']}
+];
+
+
+const LIVE=!!(CONFIG.firebase.apiKey&&CONFIG.firebase.projectId);
+function h(tag,attrs,...kids){
+  const e=document.createElement(tag);
+  for(const k in (attrs||{})){
+    if(k==='class')e.className=attrs[k];
+    else if(k.startsWith('on'))e.addEventListener(k.slice(2),attrs[k]);
+    else if(attrs[k]!==false&&attrs[k]!=null)e.setAttribute(k,attrs[k]);
+  }
+  for(const c of kids.flat()){ if(c==null)continue; e.append(c.nodeType?c:document.createTextNode(String(c))); }
+  return e;
+}
+const isNum=v=>typeof v==='number'&&isFinite(v);
+const groupTotal=sc=>{ if(!sc)return null; let t=0; for(const c of CRIT){ if(!isNum(sc[c.id]))return null; t+=sc[c.id]; } return t; };
+const filled=sc=>sc?CRIT.filter(c=>isNum(sc[c.id])).length:0;
+const fmt=n=>(Math.round(n*10)/10).toString().replace('.',',');
+const ls={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(e){}}};
+const ss={get(k){try{return sessionStorage.getItem(k);}catch(e){return null;}},set(k,v){try{sessionStorage.setItem(k,v);}catch(e){}}};
+
+/* ---------- backend: canlı (Firebase) ya da demo (tarayıcı) ---------- */
+let backend;
+async function initBackend(onData,onErr){
+  if(LIVE){
+    try{
+      const A=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+      const F=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+      const fs=F.getFirestore(A.initializeApp(CONFIG.firebase));
+      backend={mode:'live',
+        save:(id,d)=>F.setDoc(F.doc(fs,'dsj_scores',id),d),
+        sub:()=>F.onSnapshot(F.collection(fs,'dsj_scores'),s=>{const o={};s.forEach(d=>o[d.id]=d.data());onData(o);},e=>onErr(e))};
+      return;
+    }catch(e){ onErr(e); return; }
+  }
+  const read=()=>{try{return JSON.parse(ls.get('dsj_demo')||'{}');}catch(e){return {};}};
+  backend={mode:'demo',
+    save:async(id,d)=>{const o=read();o[id]=d;ls.set('dsj_demo',JSON.stringify(o));},
+    sub:()=>{ onData(read()); window.addEventListener('storage',e=>{if(e.key==='dsj_demo')onData(read());}); }};
+}
+
+/* ---------- durum ---------- */
+let all={}, mine={}, adopted=null, view='s1', reveal=false, snapped=false, jid=ls.get('dsj_juror');
+if(!JURORS.some(j=>j.id===jid))jid=null;
+let authed=!CONFIG.pin||ss.get('dsj_pin')===CONFIG.pin;
+let saveTimer=null, saving=false, pending=false;
+const $tabs=document.getElementById('tabs'),$main=document.getElementById('main'),$sel=document.getElementById('juror'),
+      $bar=document.getElementById('bar'),$bt=document.getElementById('bartot'),$bs=document.getElementById('barstat'),$bn=document.getElementById('barnext');
+
+const scoresOf=id=>id===jid?mine:((all[id]&&all[id].scores)||{});
+const doneBy=(id,gid)=>groupTotal(scoresOf(id)[gid])!=null;
+const doneCount=gid=>JURORS.filter(j=>doneBy(j.id,gid)).length;
+
+function adopt(){
+  if(!jid||!snapped||adopted===jid)return;
+  mine=all[jid]&&all[jid].scores?JSON.parse(JSON.stringify(all[jid].scores)):{};
+  adopted=jid;
+}
+function setStatus(t,err){ $bs.textContent=t||''; $bs.style.color=err?'#c0392b':''; }
+async function flush(){
+  if(!backend||!jid||adopted!==jid)return;
+  if(saving){pending=true;return;}
+  saving=true; setStatus(' · kaydediliyor…');
+  try{ await backend.save(jid,{name:JURORS.find(j=>j.id===jid).name,scores:mine,updated:Date.now()}); setStatus(' · kaydedildi ✓'); }
+  catch(e){ setStatus(' · kaydedilemedi, bağlantıyı kontrol edin',true); }
+  saving=false; if(pending){pending=false;flush();}
+}
+function queueSave(){ setStatus(' · …'); clearTimeout(saveTimer); saveTimer=setTimeout(flush,500); }
+
+/* ---------- juror select ---------- */
+$sel.append(h('option',{value:''},'Adınızı seçin…'));
+JURORS.forEach(j=>$sel.append(h('option',{value:j.id},j.name)));
+$sel.value=jid||'';
+$sel.addEventListener('change',()=>{ jid=$sel.value||null; ls.set('dsj_juror',jid); adopted=null; mine={}; adopt(); renderTabs(); render(); });
+
+/* ---------- sekmeler ---------- */
+function renderTabs(){
+  $tabs.replaceChildren();
+  GROUPS.forEach(g=>{
+    const n=jid?filled(mine[g.id]):0;
+    $tabs.append(h('button',{class:'tab'+(view===g.id?' on':''),onclick:()=>go(g.id)},
+      h('span',null,g.tab,jid?h('span',{class:'dot '+(n===7?'full':n>0?'part':'')}):null),h('small',null,'Danışman: '+g.sess)));
+  });
+  $tabs.append(h('button',{class:'tab res'+(view==='res'?' on':''),onclick:()=>go('res')},h('span',null,'📊 Konsolidasyon'),h('small',null,'Sonuçlar')));
+}
+function go(v){ view=v; renderTabs(); render(); window.scrollTo(0,0); const on=$tabs.querySelector('.on'); if(on)on.scrollIntoView({inline:'center',block:'nearest'}); }
+function dots(){ const t=$tabs.querySelectorAll('.tab'); GROUPS.forEach((g,i)=>{const d=t[i]&&t[i].querySelector('.dot'); if(d){const n=filled(mine[g.id]); d.className='dot '+(n===7?'full':n>0?'part':'');}}); }
+function render(){
+  if(!authed){ renderGate(); return; }
+  if(!snapped){ $bar.style.display='none'; $main.replaceChildren(h('div',{class:'card'},'Yükleniyor…')); return; }
+  view==='res'?renderResults():renderGroup();
+}
+function renderGate(){
+  $bar.style.display='none';
+  const inp=h('input',{type:'password',placeholder:'Etkinlik kodu',inputmode:'numeric'});
+  const msg=h('div',{class:'status err'});
+  const ok=()=>{ if(inp.value.trim()===CONFIG.pin){ss.set('dsj_pin',CONFIG.pin);authed=true;render();} else msg.textContent='Kod hatalı.'; };
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')ok();});
+  $main.replaceChildren(h('div',{class:'card pin'},h('h2',null,'Etkinlik kodu'),inp,h('button',{class:'btn',onclick:ok},'Devam'),msg));
+}
+
+/* ---------- grup ekranı ---------- */
+function renderGroup(){
+  const gi=GROUPS.findIndex(x=>x.id===view), g=GROUPS[gi];
+  $main.replaceChildren();
+  $main.append(h('div',{class:'card'},
+    h('h2',null,g.tab),h('div',{class:'meta'},'Danışman: '+(g.sess==='Sinan'?'Sinan Yorgancıgil':'Ece Süeren Ok')),
+    h('div',{class:'lbl'},'Challenge'),h('div',null,g.ch),
+    h('div',{class:'lbl'},'Problem Statement'),h('div',null,g.ps),
+    h('div',{class:'lbl'},'Katılımcılar'),h('div',{class:'chips'},g.pp.map(p=>h('span',{class:'chip'},p)))));
+  const sc=(mine[g.id]=mine[g.id]||{}); const dis=!jid;
+  const card=h('div',{class:'card'});
+  if(!jid)card.append(h('div',{class:'note'},'Puan girmek için sağ üstten adınızı seçin.'));
+  card.append(h('h2',null,'Puanlama (100 puan)'));
+  function updBar(){
+    const t=groupTotal(sc), n=filled(sc);
+    $bt.textContent=t!=null?'Toplam: '+t+' / 100':'Toplam: '+n+'/7 kriter girildi';
+    $bs.textContent=' · '+doneCount(g.id)+'/'+JURORS.length+' jüri tamamladı';
+  }
+  function after(){ updBar(); dots(); queueSave(); }
+  CRIT.forEach(c=>{
+    const inp=h('input',{type:'text',inputmode:'decimal',disabled:dis,'aria-label':c.name});
+    const setV=v=>{ if(v==null){delete sc[c.id];inp.value='';} else {sc[c.id]=v;inp.value=String(v).replace('.',',');} inp.classList.remove('bad'); after(); };
+    if(isNum(sc[c.id]))inp.value=String(sc[c.id]).replace('.',',');
+    inp.addEventListener('input',()=>{
+      const raw=inp.value.trim(); if(raw===''){delete sc[c.id];inp.classList.remove('bad');after();return;}
+      const v=parseFloat(raw.replace(',','.')); if(!isFinite(v)||v<0||v>c.max){inp.classList.add('bad');return;}
+      inp.classList.remove('bad'); sc[c.id]=v; after();
+    });
+    const step=d=>{ const cur=isNum(sc[c.id])?sc[c.id]:0; setV(Math.min(c.max,Math.max(0,cur+d))); };
+    card.append(h('div',{class:'crit'},
+      h('div',null,h('b',null,c.name+' (max '+c.max+')'),h('ul',null,c.pts.map(p=>h('li',null,p)))),
+      h('div',{class:'stepper'},
+        h('button',{type:'button',disabled:dis,'aria-label':'azalt',onclick:()=>step(-1)},'−'),inp,
+        h('button',{type:'button',disabled:dis,'aria-label':'artır',onclick:()=>step(1)},'+'),
+        h('span',{class:'sub'},'/ '+c.max))));
+  });
+  const ta=h('textarea',{placeholder:'İsteğe bağlı not…',disabled:dis}); ta.value=sc.note||'';
+  ta.addEventListener('input',()=>{sc.note=ta.value;queueSave();});
+  card.append(h('div',{class:'lbl'},'Not'),ta);
+  $main.append(card);
+  $bar.style.display='block'; updBar();
+  const last=gi===GROUPS.length-1;
+  $bn.textContent=last?'Konsolidasyona git →':'Sonraki grup →';
+  $bn.onclick=()=>{ clearTimeout(saveTimer); flush(); go(last?'res':GROUPS[gi+1].id); };
+}
+
+/* ---------- konsolidasyon ---------- */
+function renderResults(){
+  $bar.style.display='none'; $main.replaceChildren();
+  if(CONFIG.adminPin&&ss.get('dsj_admin')!==CONFIG.adminPin){
+    const inp=h('input',{type:'password',placeholder:'Konsolidasyon kodu'});
+    const msg=h('div',{class:'status err'});
+    const ok=()=>{ if(inp.value.trim()===CONFIG.adminPin){ss.set('dsj_admin',CONFIG.adminPin);renderResults();} else msg.textContent='Kod hatalı.'; };
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter')ok();});
+    $main.append(h('div',{class:'card pin'},h('h2',null,'Konsolidasyon kilitli'),h('div',{class:'meta'},'Sonuçlar jüri konsolidasyonunda (organizatör) açılır.'),inp,h('button',{class:'btn',onclick:ok},'Aç'),msg));
+    return;
+  }
+  const rows=GROUPS.map(g=>{
+    const dc=doneCount(g.id), show=reveal||dc===JURORS.length;
+    const per=JURORS.map(j=>groupTotal(scoresOf(j.id)[g.id]));
+    const done=per.filter(x=>x!=null);
+    const avg=show&&done.length?done.reduce((a,b)=>a+b,0)/done.length:null;
+    const crit=CRIT.map(c=>{ if(!show)return null; const vs=JURORS.map(j=>{const s=scoresOf(j.id)[g.id];return groupTotal(s)!=null?s[c.id]:null;}).filter(x=>x!=null); return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null; });
+    return {g,dc,show,per,avg,crit};
+  });
+  const ranked=rows.filter(r=>r.avg!=null).sort((a,b)=>b.avg-a.avg);
+  rows.forEach(r=>r.rank=r.avg!=null?ranked.findIndex(x=>x.avg===r.avg)+1:null);
+  const complete=rows.filter(r=>r.dc===JURORS.length).length;
+
+  $main.append(h('div',{class:'card'},
+    h('h2',null,'Konsolidasyon'),
+    h('div',{class:'meta'},'Bir grubun puanları, 4 jüri de puanlayana kadar gizli kalır (siz sadece kendi puanınızı görürsünüz). Tam puanlanan grup: '+complete+' / '+GROUPS.length+'. Jüriler eşit ağırlıkta.'),
+    h('button',{class:'btn ghost',onclick:()=>{reveal=!reveal;renderResults();}},reveal?'Eksik olanları yeniden gizle':'Eksik olsa da hepsini göster')));
+
+  const t1=h('table',null,
+    h('thead',null,h('tr',null,h('th',null,'Grup'),JURORS.map(j=>h('th',null,j.name.split(' ')[0])),h('th',null,'Ortalama'),h('th',null,'Sıra'))),
+    h('tbody',null,rows.map(r=>h('tr',null,
+      h('td',null,h('b',null,r.g.tab),' ',h('span',{class:'sub'},r.g.sess)),
+      r.per.map((p,i)=>{
+        if(!r.show) return h('td',{class:'hid'}, JURORS[i].id===jid&&p!=null?fmt(p):(p!=null?'✓ girildi':'–'));
+        return h('td',{class:p==null?'empty':''},p==null?'–':fmt(p));
+      }),
+      h('td',{class:'avg'},r.avg==null?(r.show?'–':r.dc+'/'+JURORS.length):fmt(r.avg)),
+      h('td',{class:'rk'},r.rank==null?'–':r.rank)))));
+  $main.append(h('div',{class:'card'},h('h2',null,'Toplam puanlar (/100)'),h('div',{class:'tw'},t1)));
+
+  const miss=[]; GROUPS.forEach(g=>{ const m=JURORS.filter(j=>!doneBy(j.id,g.id)).map(j=>j.name.split(' ')[0]); if(m.length)miss.push(g.tab+' ('+g.sess+'): '+m.join(', ')); });
+  $main.append(h('div',{class:'card'},h('h2',null,'Eksik puanlar'),
+    miss.length?h('div',{class:'miss'},miss.map(m=>h('div',null,m))):h('div',null,'Tüm jüriler tüm grupları puanladı ✓')));
+
+  const t2=h('table',null,
+    h('thead',null,h('tr',null,h('th',null,'Grup'),CRIT.map(c=>h('th',null,c.name.split(' ')[0]+' '+c.name.split(' ')[1]+' (/'+c.max+')')))),
+    h('tbody',null,rows.map(r=>h('tr',null,h('td',null,h('b',null,r.g.tab),' ',h('span',{class:'sub'},r.g.sess)),r.crit.map(v=>h('td',{class:v==null?'empty':''},v==null?'–':fmt(v)))))));
+  $main.append(h('div',{class:'card'},h('h2',null,'Kriter bazında ortalamalar'),h('div',{class:'tw'},t2)));
+
+  const notes=[]; JURORS.forEach(j=>{ const s=scoresOf(j.id); rows.forEach(r=>{ const n=s[r.g.id]&&s[r.g.id].note; if(n&&n.trim()&&(r.show||j.id===jid))notes.push({j,g:r.g,t:n}); }); });
+  if(notes.length)$main.append(h('div',{class:'card'},h('h2',null,'Jüri notları'),notes.map(n=>h('div',{style:'margin:8px 0'},h('b',null,n.j.name.split(' ')[0]+' → '+n.g.tab+' ('+n.g.sess+'): '),n.t))));
+}
+
+/* ---------- başlangıç ---------- */
+const $ban=document.getElementById('banner');
+renderTabs(); render();
+initBackend(o=>{
+  all=o; const first=!snapped; snapped=true; adopt();
+  if(first){ renderTabs(); render(); }
+  else if(view==='res') renderResults();
+  else if(authed){
+    const g=GROUPS.find(x=>x.id===view);
+    if(g&&!saving&&!saveTimer) $bs.textContent=' · '+doneCount(g.id)+'/'+JURORS.length+' jüri tamamladı';
+    dots();
+  }
+},e=>{ $ban.replaceChildren(h('div',{class:'demo'},'Canlı bağlantı kurulamadı: '+(e&&e.message?e.message:'bilinmeyen hata'))); }).then(()=>{
+  if(!backend)return;
+  $ban.replaceChildren(backend.mode==='demo'
+    ? h('div',{class:'demo'},'DEMO MODU – puanlar sadece bu tarayıcıda saklanır. Canlı kullanım için dosyanın başındaki CONFIG alanına Firebase bilgisini yapıştırın.')
+    : h('div',{class:'live'},'Canlı bağlantı açık'));
+  backend.sub();
+});
+</script>
+</body>
+</html>
