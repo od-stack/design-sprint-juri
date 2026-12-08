@@ -89,14 +89,16 @@ main{padding-bottom:90px}
 const CONFIG={
   firebase:{ apiKey:"AIzaSyBj0OJZv-H-MEypfxilvzB0qtam1aHq2rg", authDomain:"design-sprint-juri.firebaseapp.com", projectId:"design-sprint-juri", appId:"1:379854582220:web:39f12323a896445750ed69" },
   pin:"",   // örn. "4821": jüriler bu etkinlik kodunu girmeden puan veremez (boş = kapalı)
+  codes:{ sinan:"112", ece:"404", asli:"911", pk:"001" },   // Her jüri için giriş kodu (boş bırakılan = kodsuz)
+  excludeOwnGroup:true,  // true: Program Katılımcısı kendi grubunu puanlayamaz
   adminPin:"1400"   // KONSOLİDASYON KODU: bu kod girilene kadar sonuçlar kapalı. Etkinlikten önce DEĞİŞTİRİN (boş = kilit yok)
 };
 /* =================================================================== */
 const JURORS=[
-  {id:'sinan',name:'Sinan Yorgancıgil'},
-  {id:'ece',name:'Ece Süeren Ok'},
-  {id:'emine',name:'Emine Alpşar'},
-  {id:'berfin',name:'Berfin Su Çınar'}
+  {id:'sinan',name:'Sinan Yorgancıgil',short:'Sinan'},
+  {id:'ece',name:'Ece Süeren Ok',short:'Ece'},
+  {id:'asli',name:'Aslı Atam',short:'Aslı'},
+  {id:'pk',name:'Program Katılımcısı',short:'Program Katılımcısı'}
 ];
 const CRIT=[
   {id:'c1',name:'Problem Tanımı & Kullanıcı İçgörüsü',max:20,pts:['Kullanıcı içgörüsü derinliği','Problemin netliği ve odağı','Gerçek kullanıcı verisine dayanma']},
@@ -161,28 +163,50 @@ async function initBackend(onData,onErr){
 }
 
 /* ---------- durum ---------- */
-let all={}, mine={}, adopted=null, view='s1', reveal=false, snapped=false, jid=ls.get('dsj_juror');
+let all={}, mine={}, own=null, adopted=null, view='s1', reveal=false, snapped=false, jid=ls.get('dsj_juror');
 if(!JURORS.some(j=>j.id===jid))jid=null;
+const PKID=(()=>{ let v=ls.get('dsj_pkid'); if(!v){ v=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); ls.set('dsj_pkid',v);} return v; })();
+const myDocId=()=>jid==='pk'?'pk_'+PKID:jid;
+const named=id=>id!=='pk';
 let authed=!CONFIG.pin||ss.get('dsj_pin')===CONFIG.pin;
+const jlocked=()=>!!jid&&!!CONFIG.codes[jid]&&ss.get('dsj_code_'+jid)!==CONFIG.codes[jid];
 let saveTimer=null, saving=false, pending=false;
 const $tabs=document.getElementById('tabs'),$main=document.getElementById('main'),$sel=document.getElementById('juror'),
       $bar=document.getElementById('bar'),$bt=document.getElementById('bartot'),$bs=document.getElementById('barstat'),$bn=document.getElementById('barnext');
 
-const scoresOf=id=>id===jid?mine:((all[id]&&all[id].scores)||{});
-const doneBy=(id,gid)=>groupTotal(scoresOf(id)[gid])!=null;
+/* bir jürinin bir grup için puan kayıtları (Program Katılımcısı: birden çok kişi) */
+function entriesFor(id,gid){
+  if(named(id)){ const s=id===jid?mine:((all[id]&&all[id].scores)||{}); return [s[gid]]; }
+  const out=[], my='pk_'+PKID;
+  for(const k in all){
+    if(!k.startsWith('pk_'))continue; if(jid==='pk'&&k===my)continue;
+    const d=all[k]; if(d&&d.scores&&d.own!==gid)out.push(d.scores[gid]);
+  }
+  if(jid==='pk'&&own!==gid)out.push(mine[gid]);
+  return out;
+}
+function perJ(id,gid){
+  const es=entriesFor(id,gid).filter(e=>groupTotal(e)!=null);
+  if(!es.length)return {total:null,n:0,crit:null};
+  return {total:es.reduce((a,e)=>a+groupTotal(e),0)/es.length,n:es.length,
+          crit:CRIT.map(c=>es.reduce((a,e)=>a+e[c.id],0)/es.length)};
+}
+const doneBy=(id,gid)=>perJ(id,gid).total!=null;
 const doneCount=gid=>JURORS.filter(j=>doneBy(j.id,gid)).length;
 
 function adopt(){
-  if(!jid||!snapped||adopted===jid)return;
-  mine=all[jid]&&all[jid].scores?JSON.parse(JSON.stringify(all[jid].scores)):{};
-  adopted=jid;
+  if(!jid||!snapped||adopted===myDocId())return;
+  const d=all[myDocId()];
+  mine=d&&d.scores?JSON.parse(JSON.stringify(d.scores)):{};
+  own=jid==='pk'?(CONFIG.excludeOwnGroup?(d&&d.own)||null:'none'):null;
+  adopted=myDocId();
 }
 function setStatus(t,err){ $bs.textContent=t||''; $bs.style.color=err?'#c0392b':''; }
 async function flush(){
-  if(!backend||!jid||adopted!==jid)return;
+  if(!backend||!jid||adopted!==myDocId())return;
   if(saving){pending=true;return;}
   saving=true; setStatus(' · kaydediliyor…');
-  try{ await backend.save(jid,{name:JURORS.find(j=>j.id===jid).name,scores:mine,updated:Date.now()}); setStatus(' · kaydedildi ✓'); }
+  try{ await backend.save(myDocId(),{juror:jid,name:JURORS.find(j=>j.id===jid).name,own:jid==='pk'?own:null,scores:mine,updated:Date.now()}); setStatus(' · kaydedildi ✓'); }
   catch(e){ setStatus(' · kaydedilemedi, bağlantıyı kontrol edin',true); }
   saving=false; if(pending){pending=false;flush();}
 }
@@ -192,43 +216,63 @@ function queueSave(){ setStatus(' · …'); clearTimeout(saveTimer); saveTimer=s
 $sel.append(h('option',{value:''},'Adınızı seçin…'));
 JURORS.forEach(j=>$sel.append(h('option',{value:j.id},j.name)));
 $sel.value=jid||'';
-$sel.addEventListener('change',()=>{ jid=$sel.value||null; ls.set('dsj_juror',jid); adopted=null; mine={}; adopt(); renderTabs(); render(); });
+$sel.addEventListener('change',()=>{ jid=$sel.value||null; ls.set('dsj_juror',jid); adopted=null; mine={}; own=null; adopt(); renderTabs(); render(); });
 
 /* ---------- sekmeler ---------- */
 function renderTabs(){
   $tabs.replaceChildren();
   GROUPS.forEach(g=>{
-    const n=jid?filled(mine[g.id]):0;
+    const n=jid&&!jlocked()?filled(mine[g.id]):0;
     $tabs.append(h('button',{class:'tab'+(view===g.id?' on':''),onclick:()=>go(g.id)},
-      h('span',null,g.tab,jid?h('span',{class:'dot '+(n===7?'full':n>0?'part':'')}):null),h('small',null,'Danışman: '+g.sess)));
+      h('span',null,g.tab,jid&&!jlocked()&&!(jid==='pk'&&own===g.id)?h('span',{class:'dot '+(n===7?'full':n>0?'part':'')}):null),h('small',null,'Danışman: '+g.sess)));
   });
   $tabs.append(h('button',{class:'tab res'+(view==='res'?' on':''),onclick:()=>go('res')},h('span',null,'📊 Konsolidasyon'),h('small',null,'Sonuçlar')));
 }
 function go(v){ view=v; renderTabs(); render(); window.scrollTo(0,0); const on=$tabs.querySelector('.on'); if(on)on.scrollIntoView({inline:'center',block:'nearest'}); }
 function dots(){ const t=$tabs.querySelectorAll('.tab'); GROUPS.forEach((g,i)=>{const d=t[i]&&t[i].querySelector('.dot'); if(d){const n=filled(mine[g.id]); d.className='dot '+(n===7?'full':n>0?'part':'');}}); }
 function render(){
-  if(!authed){ renderGate(); return; }
+  if(!authed){ renderCodeGate('Etkinlik kodu',CONFIG.pin,'dsj_pin',()=>{authed=true;}); return; }
   if(!snapped){ $bar.style.display='none'; $main.replaceChildren(h('div',{class:'card'},'Yükleniyor…')); return; }
+  if(view!=='res'&&jlocked()){ renderCodeGate('Giriş kodu',CONFIG.codes[jid],'dsj_code_'+jid,()=>{},'Bu seçim için size iletilen kodu girin.'); return; }
   view==='res'?renderResults():renderGroup();
 }
-function renderGate(){
+function renderCodeGate(title,code,key,onOk,sub){
   $bar.style.display='none';
-  const inp=h('input',{type:'password',placeholder:'Etkinlik kodu',inputmode:'numeric'});
+  const inp=h('input',{type:'password',placeholder:title,inputmode:'numeric'});
   const msg=h('div',{class:'status err'});
-  const ok=()=>{ if(inp.value.trim()===CONFIG.pin){ss.set('dsj_pin',CONFIG.pin);authed=true;render();} else msg.textContent='Kod hatalı.'; };
+  const ok=()=>{ if(inp.value.trim()===code){ss.set(key,code);onOk();renderTabs();render();} else msg.textContent='Kod hatalı.'; };
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')ok();});
-  $main.replaceChildren(h('div',{class:'card pin'},h('h2',null,'Etkinlik kodu'),inp,h('button',{class:'btn',onclick:ok},'Devam'),msg));
+  $main.replaceChildren(h('div',{class:'card pin'},h('h2',null,title),sub?h('div',{class:'meta'},sub):null,inp,h('button',{class:'btn',onclick:ok},'Devam'),msg));
+}
+function renderOwnChooser(){
+  $bar.style.display='none';
+  const s=h('select',{style:'width:100%;margin:10px 0'});
+  s.append(h('option',{value:''},'Grubunuzu seçin…'));
+  GROUPS.forEach(g=>s.append(h('option',{value:g.id},g.tab+' · Danışman: '+g.sess+' – '+g.ch.slice(0,60)+(g.ch.length>60?'…':''))));
+  s.append(h('option',{value:'none'},'Hiçbir grupta değilim'));
+  $main.replaceChildren(h('div',{class:'card pin',style:'max-width:560px'},
+    h('h2',null,'Program Katılımcısı'),
+    h('div',{class:'meta'},'Hangi grupta yer aldınız? Kendi grubunuzu puanlayamazsınız; diğer tüm grupları puanlayabilirsiniz. Puanınız anonim olarak diğer katılımcılarla ortalanır.'),
+    s,h('button',{class:'btn',onclick:()=>{ if(!s.value)return; own=s.value; flush(); renderTabs(); render(); }},'Devam')));
 }
 
 /* ---------- grup ekranı ---------- */
 function renderGroup(){
   const gi=GROUPS.findIndex(x=>x.id===view), g=GROUPS[gi];
+  if(jid==='pk'&&own===null){ renderOwnChooser(); return; }
   $main.replaceChildren();
   $main.append(h('div',{class:'card'},
     h('h2',null,g.tab),h('div',{class:'meta'},'Danışman: '+(g.sess==='Sinan'?'Sinan Yorgancıgil':'Ece Süeren Ok')),
     h('div',{class:'lbl'},'Challenge'),h('div',null,g.ch),
     h('div',{class:'lbl'},'Problem Statement'),h('div',null,g.ps),
     h('div',{class:'lbl'},'Katılımcılar'),h('div',{class:'chips'},g.pp.map(p=>h('span',{class:'chip'},p)))));
+  const last=gi===GROUPS.length-1;
+  const goNext=()=>{ clearTimeout(saveTimer); flush(); go(last?'res':GROUPS[gi+1].id); };
+  $bn.textContent=last?'Konsolidasyona git →':'Sonraki grup →'; $bn.onclick=goNext;
+  if(jid==='pk'&&own===g.id){
+    $main.append(h('div',{class:'card'},h('div',{class:'note'},'Bu sizin grubunuz, kendi grubunuzu puanlayamazsınız. Sonraki gruba geçebilirsiniz.')));
+    $bar.style.display='block'; $bt.textContent='Kendi grubunuz'; $bs.textContent=''; return;
+  }
   const sc=(mine[g.id]=mine[g.id]||{}); const dis=!jid;
   const card=h('div',{class:'card'});
   if(!jid)card.append(h('div',{class:'note'},'Puan girmek için sağ üstten adınızı seçin.'));
@@ -261,9 +305,6 @@ function renderGroup(){
   card.append(h('div',{class:'lbl'},'Not'),ta);
   $main.append(card);
   $bar.style.display='block'; updBar();
-  const last=gi===GROUPS.length-1;
-  $bn.textContent=last?'Konsolidasyona git →':'Sonraki grup →';
-  $bn.onclick=()=>{ clearTimeout(saveTimer); flush(); go(last?'res':GROUPS[gi+1].id); };
 }
 
 /* ---------- konsolidasyon ---------- */
@@ -279,34 +320,37 @@ function renderResults(){
   }
   const rows=GROUPS.map(g=>{
     const dc=doneCount(g.id), show=reveal||dc===JURORS.length;
-    const per=JURORS.map(j=>groupTotal(scoresOf(j.id)[g.id]));
-    const done=per.filter(x=>x!=null);
-    const avg=show&&done.length?done.reduce((a,b)=>a+b,0)/done.length:null;
-    const crit=CRIT.map(c=>{ if(!show)return null; const vs=JURORS.map(j=>{const s=scoresOf(j.id)[g.id];return groupTotal(s)!=null?s[c.id]:null;}).filter(x=>x!=null); return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null; });
-    return {g,dc,show,per,avg,crit};
+    const pj=JURORS.map(j=>perJ(j.id,g.id));
+    const done=pj.filter(x=>x.total!=null);
+    const avg=show&&done.length?done.reduce((a,x)=>a+x.total,0)/done.length:null;
+    const crit=CRIT.map((c,i)=>{ if(!show||!done.length)return null; return done.reduce((a,x)=>a+x.crit[i],0)/done.length; });
+    return {g,dc,show,pj,avg,crit};
   });
   const ranked=rows.filter(r=>r.avg!=null).sort((a,b)=>b.avg-a.avg);
   rows.forEach(r=>r.rank=r.avg!=null?ranked.findIndex(x=>x.avg===r.avg)+1:null);
   const complete=rows.filter(r=>r.dc===JURORS.length).length;
+  const pkVoters=Object.keys(all).filter(k=>k.startsWith('pk_')&&all[k].scores&&GROUPS.some(g=>groupTotal(all[k].scores[g.id])!=null)).length
+    +((jid==='pk'&&!all['pk_'+PKID]&&GROUPS.some(g=>groupTotal(mine[g.id])!=null))?1:0);
 
   $main.append(h('div',{class:'card'},
     h('h2',null,'Konsolidasyon'),
-    h('div',{class:'meta'},'Bir grubun puanları, 4 jüri de puanlayana kadar gizli kalır (siz sadece kendi puanınızı görürsünüz). Tam puanlanan grup: '+complete+' / '+GROUPS.length+'. Jüriler eşit ağırlıkta.'),
+    h('div',{class:'meta'},'Bir grubun puanları, 4 jüri de puanlayana kadar gizli kalır (Program Katılımcısı: en az 1 oy). Tam puanlanan grup: '+complete+' / '+GROUPS.length+'. 4 jüri eşit ağırlıkta; Program Katılımcısı, oy veren tüm katılımcıların ortalamasıyla tek bir jüri sayılır. Oy veren katılımcı sayısı: '+pkVoters+'.'),
     h('button',{class:'btn ghost',onclick:()=>{reveal=!reveal;renderResults();}},reveal?'Eksik olanları yeniden gizle':'Eksik olsa da hepsini göster')));
 
   const t1=h('table',null,
-    h('thead',null,h('tr',null,h('th',null,'Grup'),JURORS.map(j=>h('th',null,j.name.split(' ')[0])),h('th',null,'Ortalama'),h('th',null,'Sıra'))),
+    h('thead',null,h('tr',null,h('th',null,'Grup'),JURORS.map(j=>h('th',null,j.short)),h('th',null,'Ortalama'),h('th',null,'Sıra'))),
     h('tbody',null,rows.map(r=>h('tr',null,
       h('td',null,h('b',null,r.g.tab),' ',h('span',{class:'sub'},r.g.sess)),
-      r.per.map((p,i)=>{
-        if(!r.show) return h('td',{class:'hid'}, JURORS[i].id===jid&&p!=null?fmt(p):(p!=null?'✓ girildi':'–'));
-        return h('td',{class:p==null?'empty':''},p==null?'–':fmt(p));
+      r.pj.map((p,i)=>{
+        const isPk=JURORS[i].id==='pk';
+        if(!r.show) return h('td',{class:'hid'}, p.total!=null?(isPk?'✓ '+p.n+' oy':'✓ girildi'):'–');
+        return h('td',{class:p.total==null?'empty':''},p.total==null?'–':fmt(p.total)+(isPk?' (n='+p.n+')':''));
       }),
       h('td',{class:'avg'},r.avg==null?(r.show?'–':r.dc+'/'+JURORS.length):fmt(r.avg)),
       h('td',{class:'rk'},r.rank==null?'–':r.rank)))));
   $main.append(h('div',{class:'card'},h('h2',null,'Toplam puanlar (/100)'),h('div',{class:'tw'},t1)));
 
-  const miss=[]; GROUPS.forEach(g=>{ const m=JURORS.filter(j=>!doneBy(j.id,g.id)).map(j=>j.name.split(' ')[0]); if(m.length)miss.push(g.tab+' ('+g.sess+'): '+m.join(', ')); });
+  const miss=[]; GROUPS.forEach(g=>{ const m=JURORS.filter(j=>!doneBy(j.id,g.id)).map(j=>j.short); if(m.length)miss.push(g.tab+' ('+g.sess+'): '+m.join(', ')); });
   $main.append(h('div',{class:'card'},h('h2',null,'Eksik puanlar'),
     miss.length?h('div',{class:'miss'},miss.map(m=>h('div',null,m))):h('div',null,'Tüm jüriler tüm grupları puanladı ✓')));
 
@@ -315,8 +359,12 @@ function renderResults(){
     h('tbody',null,rows.map(r=>h('tr',null,h('td',null,h('b',null,r.g.tab),' ',h('span',{class:'sub'},r.g.sess)),r.crit.map(v=>h('td',{class:v==null?'empty':''},v==null?'–':fmt(v)))))));
   $main.append(h('div',{class:'card'},h('h2',null,'Kriter bazında ortalamalar'),h('div',{class:'tw'},t2)));
 
-  const notes=[]; JURORS.forEach(j=>{ const s=scoresOf(j.id); rows.forEach(r=>{ const n=s[r.g.id]&&s[r.g.id].note; if(n&&n.trim()&&(r.show||j.id===jid))notes.push({j,g:r.g,t:n}); }); });
-  if(notes.length)$main.append(h('div',{class:'card'},h('h2',null,'Jüri notları'),notes.map(n=>h('div',{style:'margin:8px 0'},h('b',null,n.j.name.split(' ')[0]+' → '+n.g.tab+' ('+n.g.sess+'): '),n.t))));
+  const notes=[];
+  rows.forEach(r=>{ JURORS.forEach(j=>{
+    if(!(r.show||j.id===jid))return;
+    entriesFor(j.id,r.g.id).forEach(e=>{ if(e&&e.note&&e.note.trim())notes.push({j,g:r.g,t:e.note}); });
+  }); });
+  if(notes.length)$main.append(h('div',{class:'card'},h('h2',null,'Jüri notları'),notes.map(n=>h('div',{style:'margin:8px 0'},h('b',null,n.j.short+' → '+n.g.tab+' ('+n.g.sess+'): '),n.t))));
 }
 
 /* ---------- başlangıç ---------- */
@@ -325,10 +373,10 @@ renderTabs(); render();
 initBackend(o=>{
   all=o; const first=!snapped; snapped=true; adopt();
   if(first){ renderTabs(); render(); }
-  else if(view==='res') renderResults();
-  else if(authed){
+  else if(view==='res'&&!(CONFIG.adminPin&&ss.get('dsj_admin')!==CONFIG.adminPin)) renderResults();
+  else if(authed&&view!=='res'){
     const g=GROUPS.find(x=>x.id===view);
-    if(g&&!saving&&!saveTimer) $bs.textContent=' · '+doneCount(g.id)+'/'+JURORS.length+' jüri tamamladı';
+    if(g&&!saving&&!saveTimer&&jid&&!(jid==='pk'&&own===null)&&!(jid==='pk'&&own===g.id)) $bs.textContent=' · '+doneCount(g.id)+'/'+JURORS.length+' jüri tamamladı';
     dots();
   }
 },e=>{ $ban.replaceChildren(h('div',{class:'demo'},'Canlı bağlantı kurulamadı: '+(e&&e.message?e.message:'bilinmeyen hata'))); }).then(()=>{
