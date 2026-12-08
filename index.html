@@ -89,7 +89,7 @@ main{padding-bottom:90px}
 const CONFIG={
   firebase:{ apiKey:"AIzaSyBj0OJZv-H-MEypfxilvzB0qtam1aHq2rg", authDomain:"design-sprint-juri.firebaseapp.com", projectId:"design-sprint-juri", appId:"1:379854582220:web:39f12323a896445750ed69" },
   pin:"",   // örn. "4821": jüriler bu etkinlik kodunu girmeden puan veremez (boş = kapalı)
-  codes:{ sinan:"112", ece:"404", asli:"911", pk:"001" },   // Her jüri için giriş kodu (boş bırakılan = kodsuz)
+  codes:{ sinan:"112", ece:"404", asli:"911" },   // Her jüri için giriş kodu (boş bırakılan = kodsuz)
   excludeOwnGroup:true,  // true: Program Katılımcısı kendi grubunu puanlayamaz
   adminPin:"1400"   // KONSOLİDASYON KODU: bu kod girilene kadar sonuçlar kapalı. Etkinlikten önce DEĞİŞTİRİN (boş = kilit yok)
 };
@@ -97,8 +97,7 @@ const CONFIG={
 const JURORS=[
   {id:'sinan',name:'Sinan Yorgancıgil',short:'Sinan'},
   {id:'ece',name:'Ece Süeren Ok',short:'Ece'},
-  {id:'asli',name:'Aslı Atam',short:'Aslı'},
-  {id:'pk',name:'Program Katılımcısı',short:'Program Katılımcısı'}
+  {id:'asli',name:'Aslı Atam',short:'Aslı'}
 ];
 const CRIT=[
   {id:'c1',name:'Problem Tanımı & Kullanıcı İçgörüsü',max:20,pts:['Kullanıcı içgörüsü derinliği','Problemin netliği ve odağı','Gerçek kullanıcı verisine dayanma']},
@@ -334,7 +333,7 @@ function renderResults(){
 
   $main.append(h('div',{class:'card'},
     h('h2',null,'Konsolidasyon'),
-    h('div',{class:'meta'},'Bir grubun puanları, 4 jüri de puanlayana kadar gizli kalır (Program Katılımcısı: en az 1 oy). Tam puanlanan grup: '+complete+' / '+GROUPS.length+'. 4 jüri eşit ağırlıkta; Program Katılımcısı, oy veren tüm katılımcıların ortalamasıyla tek bir jüri sayılır. Oy veren katılımcı sayısı: '+pkVoters+'.'),
+    h('div',{class:'meta'},'Bir grubun puanları, '+JURORS.length+' jüri de puanlayana kadar gizli kalır. Tam puanlanan grup: '+complete+' / '+GROUPS.length+'. Jüriler eşit ağırlıkta (her biri %'+Math.round(100/JURORS.length)+').'),
     h('button',{class:'btn ghost',onclick:()=>{reveal=!reveal;renderResults();}},reveal?'Eksik olanları yeniden gizle':'Eksik olsa da hepsini göster')));
 
   const t1=h('table',null,
