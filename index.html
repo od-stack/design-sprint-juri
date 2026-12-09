@@ -89,15 +89,14 @@ main{padding-bottom:90px}
 const CONFIG={
   firebase:{ apiKey:"AIzaSyBj0OJZv-H-MEypfxilvzB0qtam1aHq2rg", authDomain:"design-sprint-juri.firebaseapp.com", projectId:"design-sprint-juri", appId:"1:379854582220:web:39f12323a896445750ed69" },
   pin:"",   // örn. "4821": jüriler bu etkinlik kodunu girmeden puan veremez (boş = kapalı)
-  codes:{ sinan:"112", ece:"404", asli:"911" },   // Her jüri için giriş kodu (boş bırakılan = kodsuz)
+  codes:{ sinan:"112", ece:"404" },   // Her jüri için giriş kodu (boş bırakılan = kodsuz)
   excludeOwnGroup:true,  // true: Program Katılımcısı kendi grubunu puanlayamaz
   adminPin:"1400"   // KONSOLİDASYON KODU: bu kod girilene kadar sonuçlar kapalı. Etkinlikten önce DEĞİŞTİRİN (boş = kilit yok)
 };
 /* =================================================================== */
 const JURORS=[
   {id:'sinan',name:'Sinan Yorgancıgil',short:'Sinan'},
-  {id:'ece',name:'Ece Süeren Ok',short:'Ece'},
-  {id:'asli',name:'Aslı Atam',short:'Aslı'}
+  {id:'ece',name:'Ece Süeren Ok',short:'Ece'}
 ];
 const CRIT=[
   {id:'c1',name:'Problem Tanımı & Kullanıcı İçgörüsü',max:20,pts:['Kullanıcı içgörüsü derinliği','Problemin netliği ve odağı','Gerçek kullanıcı verisine dayanma']},
